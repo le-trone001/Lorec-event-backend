@@ -1,4 +1,4 @@
-generator client {
+ generator client {
   provider = "prisma-client-js"
 }
 
@@ -36,6 +36,7 @@ enum TypeMouvementStock {
   AJOUT_ACHAT
   AJUSTEMENT_MANUEL
 }
+
 enum TypePaiement {
   ACOMPTE
   SOLDE
@@ -56,4 +57,389 @@ enum TypeEntiteFichier {
   RETOUR
   MAINTENANCE
   CLIENT
+}
+
+model Branch {
+  id        String    @id @default(cuid())
+  nom       String
+  adresse   String?
+  telephone String?
+  actif     Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  users           User[]
+  materielStocks  MaterielStock[]
+  commandes       Commande[]
+  achats          Achat[]
+  mouvementsStock MouvementStock[]
+  maintenances    Maintenance[]
+
+  @@map("branches")
+}
+
+model Role {
+  id        String   @id @default(cuid())
+  nom       String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id        String   @id @default(cuid())
+  nom       String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  nom          String
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  roleId       String    @map("role_id")
+  branchId     String?   @map("branch_id")
+  actif        Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  role   Role    @relation(fields: [roleId], references: [id])
+  branch Branch? @relation(fields: [branchId], references: [id])
+
+  commandesCreees     Commande[]    @relation("CommandeCreatedBy")
+  livraisonsChauffeur Livraison[]   @relation("LivraisonChauffeur")
+  retoursInspectes    Retour[]      @relation("RetourInspectePar")
+  maintenancesFaites  Maintenance[] @relation("MaintenanceRepairePar")
+  paiementsCrees      Paiement[]    @relation("PaiementCreatedBy")
+  fichiersUploades    Fichier[]     @relation("FichierUploadedBy")
+  auditLogs           AuditLog[]
+
+  @@index([roleId])
+  @@index([branchId])
+  @@map("users")
+}
+
+model Client {
+  id        String    @id @default(cuid())
+  nom       String
+  telephone String?
+  email     String?
+  adresse   String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  commandes Commande[]
+
+  @@index([nom])
+  @@map("clients")
+}
+
+model Categorie {
+  id        String   @id @default(cuid())
+  nom       String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  materiels Materiel[]
+
+  @@map("categories")
+}
+
+model Materiel {
+  id           String    @id @default(cuid())
+  nom          String
+  categorieId  String    @map("categorie_id")
+  prixLocation Decimal   @map("prix_location") @db.Decimal(10, 2)
+  actif        Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  deletedAt    DateTime? @map("deleted_at")
+
+  categorie Categorie @relation(fields: [categorieId], references: [id])
+
+  stocks          MaterielStock[]
+  lignesCommande  LigneCommande[]
+  lignesRetour    LigneRetour[]
+  lignesAchat     LigneAchat[]
+  mouvementsStock MouvementStock[]
+  maintenances    Maintenance[]
+
+  @@index([categorieId])
+  @@map("materiels")
+}
+
+model MaterielStock {
+  id                 String   @id @default(cuid())
+  materielId         String   @map("materiel_id")
+  branchId           String   @map("branch_id")
+  quantiteTotale     Int      @map("quantite_totale")
+  quantiteDisponible Int      @map("quantite_disponible")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  materiel Materiel @relation(fields: [materielId], references: [id])
+  branch   Branch   @relation(fields: [branchId], references: [id])
+
+  @@unique([materielId, branchId])
+  @@map("materiel_stock")
+}
+
+model Commande {
+  id            String         @id @default(cuid())
+  clientId      String         @map("client_id")
+  branchId      String         @map("branch_id")
+  dateEvenement DateTime       @map("date_evenement")
+  statut        StatutCommande @default(RESERVEE)
+  createdById   String         @map("created_by")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  deletedAt     DateTime?      @map("deleted_at")
+
+  client    Client @relation(fields: [clientId], references: [id])
+  branch    Branch @relation(fields: [branchId], references: [id])
+  createdBy User   @relation("CommandeCreatedBy", fields: [createdById], references: [id])
+
+  lignesCommande LigneCommande[]
+  livraisons     Livraison[]
+  retours        Retour[]
+  paiements      Paiement[]
+
+  @@index([clientId])
+  @@index([branchId])
+  @@index([statut])
+  @@map("commandes")
+}
+
+model LigneCommande {
+  id           String  @id @default(cuid())
+  commandeId   String  @map("commande_id")
+  materielId   String  @map("materiel_id")
+  quantite     Int
+  prixUnitaire Decimal @map("prix_unitaire") @db.Decimal(10, 2)
+  sousTotal    Decimal @map("sous_total") @db.Decimal(10, 2)
+
+  commande Commande @relation(fields: [commandeId], references: [id], onDelete: Cascade)
+  materiel Materiel @relation(fields: [materielId], references: [id])
+
+  @@index([commandeId])
+  @@index([materielId])
+  @@map("lignes_commande")
+}
+
+model Livraison {
+  id            String          @id @default(cuid())
+  commandeId    String          @map("commande_id")
+  chauffeurId   String?         @map("chauffeur_id")
+  dateLivraison DateTime?       @map("date_livraison")
+  adresse       String?
+  statut        StatutLivraison @default(PLANIFIEE)
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+
+  commande  Commande @relation(fields: [commandeId], references: [id])
+  chauffeur User?    @relation("LivraisonChauffeur", fields: [chauffeurId], references: [id])
+
+  @@index([commandeId])
+  @@index([chauffeurId])
+  @@map("livraisons")
+}
+
+model Retour {
+  id          String   @id @default(cuid())
+  commandeId  String   @map("commande_id")
+  dateRetour  DateTime @map("date_retour")
+  inspectePar String   @map("inspecte_par")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  commande   Commande @relation(fields: [commandeId], references: [id])
+  inspecteur User     @relation("RetourInspectePar", fields: [inspectePar], references: [id])
+
+  lignesRetour LigneRetour[]
+
+  @@index([commandeId])
+  @@map("retours")
+}
+
+model LigneRetour {
+  id              String  @id @default(cuid())
+  retourId        String  @map("retour_id")
+  materielId      String  @map("materiel_id")
+  quantiteBonEtat Int     @map("quantite_bon_etat")
+  quantiteCassee  Int     @map("quantite_cassee")
+  quantitePerdue  Int     @map("quantite_perdue")
+  coutReparation  Decimal @default(0) @map("cout_reparation") @db.Decimal(10, 2)
+
+  retour   Retour   @relation(fields: [retourId], references: [id], onDelete: Cascade)
+  materiel Materiel @relation(fields: [materielId], references: [id])
+
+  @@index([retourId])
+  @@index([materielId])
+  @@map("lignes_retour")
+}
+
+model Fournisseur {
+  id        String    @id @default(cuid())
+  nom       String
+  telephone String?
+  adresse   String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  achats Achat[]
+
+  @@map("fournisseurs")
+}
+
+model Achat {
+  id            String      @id @default(cuid())
+  fournisseurId String      @map("fournisseur_id")
+  branchId      String      @map("branch_id")
+  dateAchat     DateTime    @map("date_achat")
+  statut        StatutAchat @default(COMMANDE)
+  createdById   String      @map("created_by")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  fournisseur Fournisseur @relation(fields: [fournisseurId], references: [id])
+  branch      Branch      @relation(fields: [branchId], references: [id])
+
+  lignesAchat LigneAchat[]
+
+  @@index([fournisseurId])
+  @@index([branchId])
+  @@map("achats")
+}
+
+model LigneAchat {
+  id           String  @id @default(cuid())
+  achatId      String  @map("achat_id")
+  materielId   String  @map("materiel_id")
+  quantite     Int
+  prixUnitaire Decimal @map("prix_unitaire") @db.Decimal(10, 2)
+
+  achat    Achat    @relation(fields: [achatId], references: [id], onDelete: Cascade)
+  materiel Materiel @relation(fields: [materielId], references: [id])
+
+  @@index([achatId])
+  @@index([materielId])
+  @@map("lignes_achat")
+}
+
+model Maintenance {
+  id             String    @id @default(cuid())
+  materielId     String    @map("materiel_id")
+  branchId       String    @map("branch_id")
+  dateReparation DateTime  @map("date_reparation")
+  cout           Decimal   @db.Decimal(10, 2)
+  reparePar      String    @map("repare_par")
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  materiel   Materiel @relation(fields: [materielId], references: [id])
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  reparateur User     @relation("MaintenanceRepairePar", fields: [reparePar], references: [id])
+
+  @@index([materielId])
+  @@index([branchId])
+  @@map("maintenances")
+}
+
+model MouvementStock {
+  id          String             @id @default(cuid())
+  materielId  String             @map("materiel_id")
+  branchId    String             @map("branch_id")
+  type        TypeMouvementStock
+  quantite    Int
+  referenceId String?            @map("reference_id")
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  materiel Materiel @relation(fields: [materielId], references: [id])
+  branch   Branch   @relation(fields: [branchId], references: [id])
+
+  @@index([materielId])
+  @@index([branchId])
+  @@index([type])
+  @@map("mouvements_stock")
+}
+
+model Paiement {
+  id           String          @id @default(cuid())
+  commandeId   String          @map("commande_id")
+  montant      Decimal         @db.Decimal(10, 2)
+  type         TypePaiement
+  methode      MethodePaiement
+  datePaiement DateTime        @map("date_paiement")
+  createdById  String          @map("created_by")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  deletedAt    DateTime?       @map("deleted_at")
+
+  commande  Commande @relation(fields: [commandeId], references: [id])
+  createdBy User     @relation("PaiementCreatedBy", fields: [createdById], references: [id])
+
+  @@index([commandeId])
+  @@map("paiements")
+}
+
+model Fichier {
+  id           String            @id @default(cuid())
+  entiteType   TypeEntiteFichier @map("entite_type")
+  entiteId     String            @map("entite_id")
+  typeFichier  String            @map("type_fichier")
+  url          String
+  uploadedById String            @map("uploaded_by")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  deletedAt    DateTime?         @map("deleted_at")
+
+  uploadedBy User @relation("FichierUploadedBy", fields: [uploadedById], references: [id])
+
+  @@index([entiteType, entiteId])
+  @@map("fichiers")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  action     String
+  tableCible String   @map("table_cible")
+  ligneId    String   @map("ligne_id")
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([tableCible, ligneId])
+  @@map("audit_log")
+}
+
+model Setting {
+  cle    String @id
+  valeur Json
+
+  @@map("settings")
 }
