@@ -1,0 +1,31 @@
+{
+  "name": "leroc-event-backend",
+  "version": "0.1.0",
+  "description": "Backend de gestion logistique événementielle pour Le Roc Event",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@fastify/cors": "^8.5.0",
+    "@fastify/jwt": "^8.0.1",
+    "@fastify/rate-limit": "^9.1.0",
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.4.2",
+    "fastify": "^4.28.1",
+    "pg": "^8.22.0"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/node": "^20.14.11",
+    "prisma": "^7.9.1",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.4"
+  }
+}

@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatutCommande {
+  RESERVEE
+  PREPAREE
+  LIVREE
+  RETOURNEE
+  CLOTUREE
+  ANNULEE
+}
+
+enum StatutLivraison {
+  PLANIFIEE
+  EN_COURS
+  LIVREE
+  ECHOUEE
+}
+
+enum StatutAchat {
+  COMMANDE
+  RECU
+  ANNULE
+}
+
+enum TypeMouvementStock {
+  SORTIE_LOCATION
+  RETOUR_BON_ETAT
+  PERTE
+  CASSE
+  AJOUT_ACHAT
+  AJUSTEMENT_MANUEL
+}
+enum TypePaiement {
+  ACOMPTE
+  SOLDE
+  REMBOURSEMENT
+}
+
+enum MethodePaiement {
+  ESPECES
+  MOBILE_MONEY
+  VIREMENT
+  CHEQUE
+  AUTRE
+}
+
+enum TypeEntiteFichier {
+  COMMANDE
+  MATERIEL
+  RETOUR
+  MAINTENANCE
+  CLIENT
+}
