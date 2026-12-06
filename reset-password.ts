@@ -2,17 +2,23 @@ import bcrypt from 'bcrypt'
 import { prisma } from './src/db/client'
 
 async function resetPassword() {
-  const email = 'admin@lerocevent.com'
-  const nouveauMotDePasse = 'MotDePasse123'
+  const ancienEmail = 'admin@lerocevent.com'
+  const nouveauNom = 'Fanta Camara'
+  const nouveauEmail = 'fanta.camara@lerocevent.com'
+  const nouveauMotDePasse = 'LeRocEvent2026!'
 
   const hash = await bcrypt.hash(nouveauMotDePasse, 10)
 
   const user = await prisma.user.update({
-    where: { email },
-    data: { passwordHash: hash },
+    where: { email: ancienEmail },
+    data: {
+      nom: nouveauNom,
+      email: nouveauEmail,
+      passwordHash: hash,
+    },
   })
 
-  console.log('Mot de passe mis à jour pour :', user.email)
+  console.log('Compte mis à jour :', user.nom, '-', user.email)
 }
 
 resetPassword()
